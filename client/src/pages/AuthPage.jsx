@@ -1,91 +1,166 @@
 import { useState } from "react"
-import { supabase } from "../lib/supabase"
-import api from "../services/api"
+import { useNavigate } from "react-router-dom"
+
+import { supabase } from "@/lib/supabase"
+import api from "@/services/api"
+
+import { Card } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Button } from "@/components/ui/button"
 
 export default function AuthPage() {
 
+  const navigate = useNavigate()
+
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [message, setMessage] = useState("")
+  const [loading, setLoading] = useState(false)
 
   async function signUp() {
 
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password
-    })
+    setLoading(true)
+    setMessage("")
 
-    console.log(data)
-    console.error(error)
+    try {
 
-    if (error) {
-      alert(error.message)
-      return
+      const { data, error } =
+        await supabase.auth.signUp({
+          email,
+          password
+        })
+
+      if (error) {
+        setMessage(error.message)
+        return
+      }
+
+      if (!data.session) {
+        setMessage(
+          "Check your email to verify account"
+        )
+        return
+      }
+
+      navigate("/dashboard")
+
+    } catch (err) {
+
+      setMessage("Signup failed")
+
+    } finally {
+
+      setLoading(false)
     }
-
-    alert("Signup successful")
   }
 
   async function signIn() {
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password
-    })
-
-    if (error) {
-      alert(error.message)
-      return
-    }
+    setLoading(true)
+    setMessage("")
 
     try {
 
-      const response = await api.get("/protected")
+      const { error } =
+        await supabase.auth.signInWithPassword({
+          email,
+          password
+        })
 
-      console.log(response.data)
+      if (error) {
+        setMessage(error.message)
+        return
+      }
 
-      alert("Backend auth working")
+      await api.get("/protected")
+
+      navigate("/dashboard")
 
     } catch (err) {
 
-      console.error(err)
+      setMessage("Backend auth failed")
 
-      alert("Backend auth failed")
+    } finally {
+
+      setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center">
 
-      <div className="w-[350px] space-y-4">
+    <div className="min-h-screen bg-background flex items-center justify-center p-6">
 
-        <input
-          className="border p-2 w-full"
-          placeholder="Email"
-          onChange={(e) => setEmail(e.target.value)}
-        />
+      <div className="absolute inset-0 bg-gradient-to-br from-violet-900/20 via-background to-background" />
 
-        <input
-          type="password"
-          className="border p-2 w-full"
-          placeholder="Password"
-          onChange={(e) => setPassword(e.target.value)}
-        />
+      <Card className="relative z-10 w-full max-w-md border-border/50 bg-card/70 backdrop-blur-xl p-8 shadow-2xl">
 
-        <button
-          className="border px-4 py-2 w-full"
-          onClick={signIn}
-        >
-          Login
-        </button>
+        <div className="space-y-2 mb-8">
 
-        <button
-          className="border px-4 py-2 w-full"
-          onClick={signUp}
-        >
-          Signup
-        </button>
+          <h1 className="text-4xl font-bold tracking-tight">
+            TaskFlow
+          </h1>
 
-      </div>
+          <p className="text-muted-foreground">
+            Manage projects like a modern SaaS team
+          </p>
+
+        </div>
+
+        <div className="space-y-4">
+
+          <Input
+            placeholder="Enter your email"
+            value={email}
+            onChange={(e) =>
+              setEmail(e.target.value)
+            }
+            className="h-11 bg-background/50"
+          />
+
+          <Input
+            type="password"
+            placeholder="Enter your password"
+            value={password}
+            onChange={(e) =>
+              setPassword(e.target.value)
+            }
+            className="h-11 bg-background/50"
+          />
+
+          {
+            message && (
+
+              <div className="rounded-lg border border-border bg-muted p-3 text-sm">
+                {message}
+              </div>
+            )
+          }
+
+          <Button
+            className="w-full h-11 text-base"
+            onClick={signIn}
+            disabled={loading}
+          >
+            {
+              loading
+                ? "Loading..."
+                : "Login"
+            }
+          </Button>
+
+          <Button
+            variant="outline"
+            className="w-full h-11 text-base"
+            onClick={signUp}
+            disabled={loading}
+          >
+            Signup
+          </Button>
+
+        </div>
+
+      </Card>
+
     </div>
   )
 }

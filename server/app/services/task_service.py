@@ -5,10 +5,8 @@ def create_task(db, data, user):
 
     task = Task(
         title=data.title,
-        description=data.description,
         project_id=data.project_id,
-        assigned_to=data.assigned_to,
-        due_date=data.due_date,
+        deadline=data.deadline,
         created_by=user.id
     )
 
